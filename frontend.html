@@ -1,0 +1,249 @@
+<html>
+    <head>
+        <title>SPA immagini</title>
+        <style>
+            :root{ --accent:#60a5fa; --danger:#ff6b6b; --muted:#9aa4b2; --card:#0b1220 }
+            body{ font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: linear-gradient(180deg,#071024,#0b1220); color:#e6eef6; margin:0 }
+
+            .contenitore-immagine { /* contenitore per l'immagine principale, con stili di base per layout e aspetto */
+                text-align: center;
+                height: 60vh;
+                margin: 20px auto;
+                max-width: 900px;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+                background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+                border: 1px solid rgba(255,255,255,0.03);
+            }
+            #immagine { /*\ stili per l'immagine principale: copre tutto il contenitore, mantiene proporzioni, e ha un aspetto pulito */
+                height: 100%;
+                width: 100%;
+                object-fit: cover;
+                display:block;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .azioni { /* contenitore per i pulsanti di azione (nuova immagine, salva), con layout flessibile e spaziatura */
+                display: flex;
+                justify-content: center;
+                gap:10px;
+                margin-top:10px;
+                margin-bottom:10px;
+            }
+            .azioni .bottone { /* stili per i pulsanti: colore, padding, bordi arrotondati, ombra e transizioni per l'effetto hover */
+                background-color:var(--accent);
+                color:white;
+                font-weight: 600;
+                font-size: 16px;
+                margin: 6px;
+                padding: 10px 16px;
+                border-radius: 10px;
+                cursor: pointer;
+                user-select: none;
+                border: 1px solid rgba(255,255,255,0.06);
+                transition: transform .12s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease;
+                box-shadow: 0 6px 18px rgba(32, 69, 120, 0.15);
+            }
+            .azioni .bottone:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(32,69,120,0.22) }
+
+            .cornice { /* stili per le sezioni "Dettagli immagine" e "Immagini salvate": layout, spaziatura, aspetto visivo */
+                margin: 18px auto;
+                padding: 20px;
+                max-width: 1100px;
+                border-radius: 12px;
+                background-color: var(--card);
+                box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+                border: 1px solid rgba(255,255,255,0.03);
+            }
+
+            #immagini-salvate { /* contenitore per le card delle immagini salvate, con layout flessibile che si adatta a diverse larghezze di schermo */
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+            }
+            .card { /* stili per le card delle immagini salvate: layout, aspetto visivo, e comportamento responsive */
+                border:1px solid rgba(255,255,255,0.03);
+                padding:12px;
+                flex: 0 1 calc(25% - 14px);
+                box-sizing: border-box;
+                text-align:center;
+                background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+                border-radius:10px;
+                box-shadow: 0 6px 18px rgba(2,6,23,0.5);
+                color: #e6eef6;
+                position: relative;
+            }
+            /* stili per l'immagine all'interno delle card: dimensioni fisse, mantenimento proporzioni, e aspetto con bordi arrotondati */
+            .card img { height:160px; width:100%; object-fit:cover; border-radius:6px; border: 1px solid rgba(255,255,255,0.03) }
+            .card .desc { font-size:14px; color:#e6eef6; min-height:40px; margin-top:8px }
+            .card .rating { font-weight:700; color:var(--accent); margin-top:6px }
+            .card .small { font-size:12px; color:var(--muted) }
+            .card .btn-row { display:flex; gap:8px; justify-content:center; margin-top:10px }
+            .btn { padding:8px 10px; border-radius:6px; border:none; cursor:pointer }
+            .btn.edit { background:var(--accent); color:white }
+            .btn.delete { background:var(--danger); color:white }
+            .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+            .sort-btn { padding:6px 10px; border-radius:6px; border:1px solid #ddd; background:#fafafa; cursor:pointer }
+            .search-input { padding:6px; border:1px solid #ddd; border-radius:6px; min-width:180px; width:220px; }
+            .search-wrapper { display:flex; align-items:center; gap:8px; }
+            .sort-wrapper { display:flex; align-items:center; gap:8px; }
+            #result-count { color:var(--muted); font-size:13px; margin-left:6px; }
+
+            @media (max-width:700px){ /* in schermi più piccoli, riorganizziamo i controlli per adattarli meglio */
+                .controls { justify-content:flex-end }
+                .search-input { flex:1 1 100%; order:2 }
+                .sort-wrapper { order:1; width:100%; display:flex; justify-content:flex-end }
+            }
+
+            /* modal di conferma salvataggio */
+            .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:none; align-items:center; justify-content:center }
+            .modal { background:white; padding:18px; border-radius:8px; width:420px; box-shadow: 0 10px 30px rgba(0,0,0,0.22) }
+            .modal img { width:100%; height:200px; object-fit:cover; border-radius:6px; margin-bottom:10px }
+            .modal .row { display:flex; gap:8px; align-items:center; margin-bottom:8px }
+            .modal input, .modal select, .modal textarea { padding:8px; width:100%; }
+
+            /* stili condivisi per textarea (descrizione principale e modal) */
+            .big-desc {
+                resize: none;
+                min-width: 300px;
+                min-height: 100px;
+                max-width: 420px;
+                padding: 10px;
+                border-radius: 8px;
+                border: 1px solid rgba(255,255,255,0.04);
+                background: rgba(255,255,255,0.015);
+                color: inherit;
+                font-family: inherit;
+                font-size: 14px;
+                line-height: 1.4;
+            }
+
+            /* estendiamo gli stili della big-desc per la textarea del modal, con alcune modifiche per adattarla al layout del modal */
+            .modal-textarea { min-height: 120px; resize: vertical; }
+
+            @media (max-width:900px){
+                .contenitore-immagine{height:50vh}
+                .card{flex: 0 1 calc(50% - 14px)}
+            }
+            @media (max-width:600px){
+                .contenitore-immagine{height:40vh}
+                .card{flex: 0 1 100%}
+            }
+
+            /* drag & drop*/
+            .card.dragging { opacity: 0.5; transform: scale(0.98); }
+            .card.drag-over { outline: 2px dashed var(--accent); transform: translateY(6px); }
+            
+            /* la maniglia per il drag&drop è nascosta di default e visibile solo in modalità ordine personalizzato.*/
+            .drag-handle { display: none; }
+            .custom-mode .drag-handle {
+                position: absolute;
+                top: 8px;
+                right: 8px;
+                width: 28px;
+                height: 28px;
+                border-radius: 6px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(255,255,255,0.03);
+                border: 1px solid rgba(255,255,255,0.04);
+                cursor: grab;
+                user-select: none;
+                font-weight: 700;
+                color: var(--muted);
+                backdrop-filter: blur(4px);
+            }
+            .custom-mode .drag-handle:active { cursor: grabbing; transform: scale(0.98); }
+
+         /* effetto "tremante" quando si attiva ordine personalizzato*/
+         @keyframes wiggle { 0% { transform: rotate(-0.6deg); } 50% { transform: rotate(0.6deg); } 100% { transform: rotate(-0.6deg); } }
+                .card.wiggle { animation: wiggle 0.6s ease-in-out infinite; transform-origin: 50% 50%; }
+          
+            .editor-image { max-width:100%; height:180px; object-fit:cover; border-radius:4px; margin-bottom:8px; }
+            .editor-desc { width:100%; padding:6px; margin-bottom:6px; min-height:120px; resize:vertical; }
+            .editor-rating-select { width:100%; padding:6px; margin-bottom:8px; }
+            .editor-btn-save { background:#4f9d69; border:none; padding:8px; cursor:pointer; color:white; border-radius:6px; margin-right:6px; }
+            .editor-btn-cancel { background:#ccc; border:none; padding:8px; cursor:pointer; color:black; border-radius:6px; }
+            .editor-btn-row { display:flex; justify-content:center; margin-top:8px; }
+        </style>
+    </head>
+
+    <body>
+        <div class="contenitore-immagine">
+            <img id="immagine" src="https://cataas.com/cat/sdSmAsEB45187tIM?position=center" alt="">
+        </div>
+
+        <div class="azioni">
+            <div id="nuova-img" class="bottone">Nuova immagine</div>
+            <div id="salva-img" class="bottone">Salva</div>
+        </div>
+
+        <div class="cornice">
+            <h2>Dettagli immagine</h2>
+            <div style="display:flex; gap: 20px; align-items:flex-start; justify-content:center; margin-bottom: 15px;">
+                <label style="display:flex; flex-direction:column; align-items:flex-start; gap:8px;">
+                    <div>Descrizione (max 200):</div>
+                    <textarea id="descrizione" maxlength="200" placeholder="Breve descrizione" class="big-desc" aria-label="Descrizione (max 200 caratteri)"></textarea>
+                </label>
+                <label style="align-self:flex-start;">Valutazione:
+                    <select id="rating" style="margin-left:8px; padding:6px;">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <div class="cornice">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                <h1 style="margin:0">Immagini salvate</h1>
+                <div class="controls" style="gap:14px;">
+                    <div class="search-wrapper">
+                        <input id="search" class="search-input" placeholder="Cerca per descrizione..." aria-label="Cerca immagini">
+                        <div class="small" id="result-count">&nbsp;</div>
+                    </div>
+                    <div class="sort-wrapper">
+                        <div class="small">Ordina per voto:</div>
+                        <button id="sort-desc" class="sort-btn">Decrescente ↓</button>
+                        <button id="sort-asc" class="sort-btn">Crescente ↑</button>
+                        <button id="custom-sort-btn" class="sort-btn">Ordina personalizzato</button>
+                        <button id="save-order-btn" class="sort-btn" style="display:none; background:var(--accent); color:white;">Salva ordine</button>
+                        <button id="cancel-order-btn" class="sort-btn" style="display:none;">Annulla</button>
+                    </div>
+                </div>
+            </div>
+            <div id="immagini-salvate">
+            </div>
+        </div>
+
+        <!-- modal di conferma salvataggio -->
+        <div id="save-modal" class="modal-overlay">
+            <div class="modal">
+                <h3>Conferma salvataggio</h3>
+                <img id="modal-img" src="" alt="preview">
+                <div class="row"><textarea id="modal-desc" maxlength="200" placeholder="Descrizione" class="modal-textarea"></textarea></div>
+                <div class="row"><select id="modal-rating">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select></div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+                    <button id="modal-cancel" class="btn">Annulla</button>
+                    <button id="modal-confirm" class="btn edit">Conferma</button>
+                </div>
+            </div>
+        </div>
+
+        <script src="app.js"></script>
+    </body>
+
+</html>
